@@ -1,6 +1,6 @@
 import * as _Ammo from "ammo.js"
 import * as THREE from 'three'
-import {ConvexHull} from '../node_modules/three/examples/jsm/math/ConvexHull'
+import {ConvexHull} from 'three/examples/jsm/math/ConvexHull'
 
 let Ammo = null;
 let rayOrigin = null;
@@ -28,6 +28,7 @@ function createConvexHullShape(object) {
       let lastOne = (i >= (il - 3));
       shape.addPoint(tempVec, lastOne);
     }
+    Ammo.destroy(tempVec);
     return shape;
 }
   
@@ -68,13 +69,22 @@ class AmmoHelper{
   static CreateTrigger(shape, position, rotation){
     const transform = new Ammo.btTransform();
     transform.setIdentity();
-    position && transform.setOrigin(new Ammo.btVector3(position.x, position.y, position.z));
-    rotation && transform.setRotation(new Ammo.btQuaternion(rotation.x, rotation.y, rotation.z, rotation.w));
+    if (position) {
+      const originVec = new Ammo.btVector3(position.x, position.y, position.z);
+      transform.setOrigin(originVec);
+      Ammo.destroy(originVec);
+    }
+    if (rotation) {
+      const rotQuat = new Ammo.btQuaternion(rotation.x, rotation.y, rotation.z, rotation.w);
+      transform.setRotation(rotQuat);
+      Ammo.destroy(rotQuat);
+    }
   
     const ghostObj = new Ammo.btPairCachingGhostObject();
     ghostObj.setCollisionShape(shape);
     ghostObj.setCollisionFlags(CollisionFlags.CF_NO_CONTACT_RESPONSE);
     ghostObj.setWorldTransform(transform);
+    Ammo.destroy(transform);
   
     return ghostObj;
   }

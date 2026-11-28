@@ -5,6 +5,8 @@ import {Ammo, AmmoHelper, CollisionFilterGroups} from '../../AmmoLib'
 
 import WeaponFSM from './WeaponFSM';
 
+const _rayStart = new THREE.Vector3();
+const _rayEnd = new THREE.Vector3();
 
 export default class Weapon extends Component{
     constructor(camera, model, flash, world, shotSoundBuffer, listner){
@@ -135,20 +137,19 @@ export default class Weapon extends Component{
     ReloadDone(){
         this.reloading = false;
         const bulletsNeeded = this.ammoPerMag - this.magAmmo;
-        this.magAmmo = Math.min(this.ammo + this.magAmmo, this.ammoPerMag);
-        this.ammo = Math.max(0, this.ammo - bulletsNeeded);
+        const bulletsTaken = Math.min(this.ammo, bulletsNeeded);
+        this.magAmmo += bulletsTaken;
+        this.ammo -= bulletsTaken;
         this.uimanager.SetAmmo(this.magAmmo, this.ammo);
     }
 
     Raycast(){
-        const start = new THREE.Vector3(0.0, 0.0, -1.0);
-        start.unproject(this.camera);
-        const end = new THREE.Vector3(0.0, 0.0, 1.0);
-        end.unproject(this.camera);
+        _rayStart.set(0.0, 0.0, -1.0).unproject(this.camera);
+        _rayEnd.set(0.0, 0.0, 1.0).unproject(this.camera);
 
         const collisionMask = CollisionFilterGroups.AllFilter & ~CollisionFilterGroups.SensorTrigger;
         
-        if(AmmoHelper.CastRay(this.world, start, end, this.hitResult, collisionMask)){
+        if(AmmoHelper.CastRay(this.world, _rayStart, _rayEnd, this.hitResult, collisionMask)){
             const ghostBody = Ammo.castObject( this.hitResult.collisionObject, Ammo.btPairCachingGhostObject );
             const rigidBody = Ammo.castObject( this.hitResult.collisionObject, Ammo.btRigidBody ); 
             const entity = ghostBody.parentEntity || rigidBody.parentEntity;

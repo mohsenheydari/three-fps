@@ -100,10 +100,17 @@ class FPSGameApp{
     this.camera.add( this.listener );
 
     // renderer
-    this.renderer.setPixelRatio(window.devicePixelRatio);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
-    this.WindowResizeHanlder();
-    window.addEventListener('resize', this.WindowResizeHanlder);
+    this.renderer.domElement.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+    }, false);
+    this.renderer.domElement.addEventListener('webglcontextrestored', () => {
+      this.WindowResizeHandler();
+    }, false);
+
+    this.WindowResizeHandler();
+    window.addEventListener('resize', this.WindowResizeHandler);
 
     document.body.appendChild( this.renderer.domElement );
 
@@ -113,13 +120,19 @@ class FPSGameApp{
   }
 
   SetupPhysics() {
+    if (this.physicsWorld) {
+      Ammo.destroy(this.physicsWorld);
+      this.physicsWorld = null;
+    }
     // Physics configuration
     const collisionConfiguration = new Ammo.btDefaultCollisionConfiguration();
     const dispatcher = new Ammo.btCollisionDispatcher( collisionConfiguration );
     const broadphase = new Ammo.btDbvtBroadphase();
     const solver = new Ammo.btSequentialImpulseConstraintSolver();
     this.physicsWorld = new Ammo.btDiscreteDynamicsWorld( dispatcher, broadphase, solver, collisionConfiguration );
-    this.physicsWorld.setGravity( new Ammo.btVector3( 0.0, -9.81, 0.0 ) );
+    const gravityVec = new Ammo.btVector3( 0.0, -9.81, 0.0 );
+    this.physicsWorld.setGravity( gravityVec );
+    Ammo.destroy(gravityVec);
     const fp = Ammo.addFunction(this.PhysicsUpdate);
     this.physicsWorld.setInternalTickCallback(fp);
     this.physicsWorld.getBroadphase().getOverlappingPairCache().setInternalGhostPairCallback(new Ammo.btGhostPairCallback());
@@ -312,6 +325,10 @@ class FPSGameApp{
     window.cancelAnimationFrame(this.animFrameId);
     Input.ClearEventListners();
 
+    if (this.listener && this.listener.context && this.listener.context.state === 'suspended') {
+      this.listener.context.resume();
+    }
+
     //Create entities and physics
     this.scene.clear();
     this.SetupPhysics();
@@ -320,10 +337,11 @@ class FPSGameApp{
   }
 
   // resize
-  WindowResizeHanlder = () => { 
+  WindowResizeHandler = () => { 
     const { innerHeight, innerWidth } = window;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(innerWidth, innerHeight);
-    this.camera.aspect = innerWidth / innerHeight;
+    this.camera.aspect = innerWidth / Math.max(1, innerHeight);
     this.camera.updateProjectionMatrix();
   }
 

@@ -9,6 +9,8 @@ module.exports = {
     path: path.join(__dirname, buildPath),
     filename: '[name].[fullhash].js',
     publicPath: '',
+    clean: true,
+    hashFunction: 'xxhash64',
   },
   mode: 'development',
   target: 'web',
@@ -22,12 +24,7 @@ module.exports = {
       },
       {
         test: /\.(jpe?g|png|gif|svg|tga|glb|gltf|bin|fbx|babylon|mtl|pcb|pcd|prwm|obj|mat|mp3|ogg|wav)$/i,
-        use: {
-          loader: 'file-loader',
-          options: {
-              esModule: false
-          }
-        },
+        type: 'asset/resource',
         exclude: path.resolve(__dirname, './node_modules/')
       },
     ]

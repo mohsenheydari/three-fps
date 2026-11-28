@@ -7,6 +7,10 @@ class Input{
 
         this.AddKeyDownListner(this._onKeyDown);
         this.AddKeyUpListner(this._onKeyUp);
+
+        window.addEventListener('blur', () => {
+            this._keyMap = {};
+        });
     }
 
     _addEventListner(element, type, callback){

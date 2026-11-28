@@ -25,6 +25,7 @@ export default class CharacterController extends Component{
         this.viewAngle = Math.cos(Math.PI / 4.0);
         this.maxViewDistance = 20.0 * 20.0;
         this.tempVec = new THREE.Vector3();
+        this.rayInfo = {};
         this.attackDistance = 2.2;
 
         this.canMove = true;
@@ -81,27 +82,30 @@ export default class CharacterController extends Component{
     }
 
     CanSeeThePlayer(){
-        const playerPos = this.player.Position.clone();
-        const modelPos = this.model.position.clone();
-        modelPos.y += 1.35;
-        const charToPlayer = playerPos.sub(modelPos);
+        const playerPos = this.player.Position;
+        const modelEyeY = this.model.position.y + 1.35;
+        this.tempVec.set(this.model.position.x, modelEyeY, this.model.position.z);
+        
+        const dx = playerPos.x - this.tempVec.x;
+        const dy = playerPos.y - this.tempVec.y;
+        const dz = playerPos.z - this.tempVec.z;
+        const distSq = dx * dx + dy * dy + dz * dz;
 
-        if(playerPos.lengthSq() > this.maxViewDistance){
-            return;
-        }
-
-        charToPlayer.normalize();
-        const angle = charToPlayer.dot(this.dir);
-
-        if(angle < this.viewAngle){
+        if(distSq > this.maxViewDistance){
             return false;
         }
 
-        const rayInfo = {};
+        const invDist = 1 / Math.sqrt(distSq);
+        const dot = (dx * invDist) * this.dir.x + (dy * invDist) * this.dir.y + (dz * invDist) * this.dir.z;
+
+        if(dot < this.viewAngle){
+            return false;
+        }
+
         const collisionMask = CollisionFilterGroups.AllFilter & ~CollisionFilterGroups.SensorTrigger;
         
-        if(AmmoHelper.CastRay(this.physicsWorld, modelPos, this.player.Position, rayInfo, collisionMask)){
-            const body = Ammo.castObject( rayInfo.collisionObject, Ammo.btRigidBody );
+        if(AmmoHelper.CastRay(this.physicsWorld, this.tempVec, playerPos, this.rayInfo, collisionMask)){
+            const body = Ammo.castObject( this.rayInfo.collisionObject, Ammo.btRigidBody );
 
             if(body == this.player.GetComponent('PlayerPhysics').body){
                 return true;
